@@ -74,6 +74,9 @@ export const useCanvasStore = create(
 
   setEditingId: (id) => set({ editingId: id, lastTextEditId: null }),
 
+  // set the whole viewport at once (used by export to frame the board)
+  setViewport: (viewport) => set({ viewport }),
+
   panBy: (dx, dy) =>
     set((s) => ({
       viewport: {
