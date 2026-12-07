@@ -1,13 +1,19 @@
 import { ChevronRight } from 'lucide-react'
+import useProjectsStore from '../state/useProjectsStore.js'
 
 /**
  * Breadcrumb trail. Parent segments are muted, the current board is
  * bold in text color; all segments are link-style with hover states.
+ * The current segment follows the active project, so renames show up here.
  */
 export default function Breadcrumb() {
+  const projects = useProjectsStore((s) => s.projects)
+  const activeProjectId = useProjectsStore((s) => s.activeProjectId)
+  const active = projects.find((p) => p.id === activeProjectId)
+
   const segments = [
     { id: 'home', label: 'Home' },
-    { id: 'prj1', label: 'prj1', current: true },
+    { id: active?.id ?? 'project', label: active?.label ?? 'Untitled', current: true },
   ]
   return (
     <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5">

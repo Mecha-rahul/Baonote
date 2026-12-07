@@ -1,46 +1,13 @@
-import { Folder, StickyNote } from 'lucide-react'
+import { FileText, Folder } from 'lucide-react'
 
 /**
- * Mock board tree. `kind` picks the row icon: 'board' for expandable
- * containers, 'note' for leaves. `defaultOpen` only applies to boards.
+ * Seed projects. The live list lives in useProjectsStore (the user can add
+ * their own under Projects); these are the rows a fresh install starts with.
+ * Each project is a single file, so a row has no children.
  */
-export const boardTree = [
-  {
-    id: 'projects',
-    label: 'Projects',
-    kind: 'board',
-    defaultOpen: true,
-    children: [
-      {
-        id: 'prj1',
-        label: 'prj1',
-        kind: 'board',
-        active: true,
-        defaultOpen: true,
-        children: [
-          { id: 'sub-board', label: 'sub-board', kind: 'note' },
-          { id: 'api-notes', label: 'api-notes', kind: 'note' },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'sandbox',
-    label: 'Sandbox',
-    kind: 'board',
-    defaultOpen: true,
-    children: [{ id: 'scratch', label: 'scratchpad', kind: 'note' }],
-  },
-  { id: 'interview-prep', label: 'Interview prep', kind: 'note' },
-  {
-    id: 'templates',
-    label: 'Templates',
-    kind: 'board',
-    children: [{ id: 'starter-note', label: 'Starter note', kind: 'note' }],
-  },
-]
+export const initialProjects = [{ id: 'prj1', label: 'prj1', kind: 'file' }]
 
 export const nodeIcons = {
   board: Folder,
-  note: StickyNote,
+  file: FileText,
 }
