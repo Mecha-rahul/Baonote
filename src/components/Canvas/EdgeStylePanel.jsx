@@ -29,7 +29,7 @@ function OptionBtn({ label, active, onClick, children }) {
         aria-label={label}
         aria-pressed={active}
         onClick={onClick}
-        className={`inline-flex h-6 w-6 items-center justify-center rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+        className={`inline-flex h-6 w-6 [@media(pointer:coarse)]:h-8 [@media(pointer:coarse)]:w-8 items-center justify-center rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
           active
             ? 'border-accent bg-accent-soft text-text'
             : 'border-transparent text-text-muted hover:bg-surface-hover hover:text-text'
@@ -74,7 +74,7 @@ export default function EdgeStylePanel() {
                 aria-label={`Color ${name}`}
                 aria-pressed={style.color === name}
                 onClick={() => set({ color: name })}
-                className={`h-4 w-4 rounded-full border border-black/10 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                className={`h-4 w-4 [@media(pointer:coarse)]:h-6 [@media(pointer:coarse)]:w-6 rounded-full border border-black/10 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                   style.color === name ? 'ring-2 ring-accent ring-offset-1 ring-offset-surface' : ''
                 }`}
                 style={{ backgroundColor: hex }}

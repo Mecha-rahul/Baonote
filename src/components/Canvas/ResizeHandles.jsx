@@ -95,7 +95,7 @@ export default function ResizeHandles({ card }) {
           onPointerCancel={handlePointerUp}
           onDoubleClick={(e) => e.stopPropagation()} // don't open text editing
           // swap the colors for your tokens
-          className="absolute h-2.5 w-2.5 rounded-sm border border-fuchsia-500 bg-white"
+          className="absolute h-2.5 w-2.5 [@media(pointer:coarse)]:h-4 [@media(pointer:coarse)]:w-4 rounded-sm border border-fuchsia-500 bg-white"
           style={{
             left: h.left,
             top: h.top,

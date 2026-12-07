@@ -16,6 +16,8 @@ export default function Canvas() {
   const containerRef = useRef(null)
   const panRef = useRef(null) // { lastX, lastY } while panning, else null
   const marqueeRef = useRef(null) // { startX, startY, baseIds, active } while drag-selecting
+  const touchPointsRef = useRef(new Map()) // pointerId -> { x, y } for each finger on empty canvas
+  const pinchRef = useRef(null) // { dist, midX, midY } while two fingers are down
   const lastCreatedRef = useRef(0) // time a card was last created (to ignore its double-click)
   const [marqueeRect, setMarqueeRect] = useState(null) // the visible box, in screen pixels
 
@@ -89,8 +91,31 @@ export default function Canvas() {
     }
   }
 
+  // distance between the two fingers and the point halfway between them (client px)
+  const pinchMetrics = () => {
+    const [a, b] = [...touchPointsRef.current.values()]
+    return {
+      dist: Math.hypot(a.x - b.x, a.y - b.y),
+      midX: (a.x + b.x) / 2,
+      midY: (a.y + b.y) / 2,
+    }
+  }
+
   const handlePointerDown = (e) => {
     const store = useCanvasStore.getState()
+
+    // touch: remember each finger; a second finger turns the gesture into a pinch (zoom + pan)
+    if (e.pointerType === 'touch') {
+      touchPointsRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      e.currentTarget.setPointerCapture(e.pointerId)
+      if (touchPointsRef.current.size >= 2) {
+        panRef.current = null
+        marqueeRef.current = null
+        setMarqueeRect(null)
+        if (touchPointsRef.current.size === 2) pinchRef.current = pinchMetrics()
+        return
+      }
+    }
 
     // pan: middle mouse, or Space held
     if (e.button === 1 || store.spacePressed) {
@@ -113,6 +138,13 @@ export default function Canvas() {
 
     // otherwise: empty canvas. Clear the selection (unless Shift) and start a drag-select box
     if (!e.shiftKey) store.clearSelection()
+
+    // a finger on empty canvas pans (there is no mouse to drag a selection box with)
+    if (e.pointerType === 'touch') {
+      panRef.current = { lastX: e.clientX, lastY: e.clientY }
+      return
+    }
+
     marqueeRef.current = {
       startX: point.x,
       startY: point.y,
@@ -123,6 +155,28 @@ export default function Canvas() {
   }
 
   const handlePointerMove = (e) => {
+    // two fingers: zoom by how the distance changed, and follow the midpoint so the
+    // content under your fingers stays under your fingers
+    if (e.pointerType === 'touch' && touchPointsRef.current.has(e.pointerId)) {
+      touchPointsRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (pinchRef.current && touchPointsRef.current.size === 2) {
+        const prev = pinchRef.current
+        const next = pinchMetrics()
+        if (prev.dist > 0 && next.dist > 0) {
+          const rect = containerRef.current.getBoundingClientRect()
+          const { panBy, zoomAtPoint, viewport } = useCanvasStore.getState()
+          panBy(next.midX - prev.midX, next.midY - prev.midY)
+          zoomAtPoint(
+            next.midX - rect.left,
+            next.midY - rect.top,
+            viewport.zoom * (next.dist / prev.dist)
+          )
+        }
+        pinchRef.current = next
+        return
+      }
+    }
+
     if (panRef.current) {
       panBy(e.clientX - panRef.current.lastX, e.clientY - panRef.current.lastY)
       panRef.current = { lastX: e.clientX, lastY: e.clientY }
@@ -151,6 +205,16 @@ export default function Canvas() {
   }
 
   const handlePointerUp = (e) => {
+    if (e.pointerType === 'touch') {
+      touchPointsRef.current.delete(e.pointerId)
+      if (touchPointsRef.current.size < 2) pinchRef.current = null
+      // lifting one finger of a pinch must not make the other finger start panning with a jump
+      if (touchPointsRef.current.size > 0) {
+        panRef.current = null
+        marqueeRef.current = null
+      }
+    }
+
     if (!panRef.current && !marqueeRef.current) return
     panRef.current = null
     marqueeRef.current = null

@@ -26,7 +26,7 @@ export default function ZoomControl({ zoom, onZoomChange }) {
         type="button"
         onClick={() => setPercent(Math.max(MIN_ZOOM * 100, percent - STEP * 100))}
         aria-label="Zoom out 10%"
-        className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-text-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent hover:bg-surface-hover hover:text-text active:scale-95 disabled:pointer-events-none disabled:opacity-40"
+        className="inline-flex h-7 w-7 items-center justify-center [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9 rounded-lg text-text-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent hover:bg-surface-hover hover:text-text active:scale-95 disabled:pointer-events-none disabled:opacity-40"
         disabled={percent <= 10}
       >
         <Minus size={14} strokeWidth={1.75} aria-hidden="true" />
@@ -36,7 +36,7 @@ export default function ZoomControl({ zoom, onZoomChange }) {
         type="button"
         onClick={() => setPercent(100)}
         aria-label="Reset zoom to 100%"
-        className="min-w-[3.25rem] rounded-lg px-1 py-1 text-center font-mono text-xs text-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent hover:bg-surface-hover active:scale-95"
+        className="min-w-[3.25rem] rounded-lg px-1 py-1 [@media(pointer:coarse)]:py-2 text-center font-mono text-xs text-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent hover:bg-surface-hover active:scale-95"
       >
         {percent}%
       </button>
@@ -45,7 +45,7 @@ export default function ZoomControl({ zoom, onZoomChange }) {
         type="button"
         onClick={() => setPercent(Math.min(MAX_ZOOM * 100, percent + STEP * 100))}
         aria-label="Zoom in 10%"
-        className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-text-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent hover:bg-surface-hover hover:text-text active:scale-95 disabled:pointer-events-none disabled:opacity-40"
+        className="inline-flex h-7 w-7 items-center justify-center [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9 rounded-lg text-text-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent hover:bg-surface-hover hover:text-text active:scale-95 disabled:pointer-events-none disabled:opacity-40"
         disabled={percent >= 400}
       >
         <Plus size={14} strokeWidth={1.75} aria-hidden="true" />

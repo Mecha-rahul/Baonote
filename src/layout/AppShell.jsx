@@ -26,7 +26,7 @@ export default function AppShell() {
   }
 
   return (
-    <div className="relative h-screen w-full overflow-hidden bg-canvas text-text">
+    <div className="relative h-dvh w-full overflow-hidden bg-canvas text-text">
       <Canvas />
 
       <TopBar />
