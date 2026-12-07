@@ -18,7 +18,7 @@ export default function Sidebar() {
         sidebarOpen
           ? 'translate-x-0 opacity-100'
           : 'pointer-events-none -translate-x-4 opacity-0'
-      } max-h-[calc(100vh-120px)] p-1.5`}
+      } max-h-[calc(100dvh-120px)] p-1.5`}
     >
       <BoardTree />
     </aside>

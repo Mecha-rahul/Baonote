@@ -24,12 +24,25 @@ const hashToken = (token) =>
   crypto.createHash("sha256").update(token).digest("hex");
 
 
-const registerUser = asyncHandler(async (req, res) => {
-  const { username, password } = req.body
-  const email = req.body.email?.trim().toLowerCase()
+const EMAIL_RE = /^\S+@\S+\.\S+$/
 
-  if ([username, email, password].some((field) => !field?.trim())) {
+// Express 5 leaves req.body undefined when no JSON body was parsed, so never
+// destructure it directly. Non-string values are treated as missing.
+const asText = (value) => (typeof value === "string" ? value.trim() : "")
+
+const registerUser = asyncHandler(async (req, res) => {
+  const body = req.body ?? {}
+  // accept `name` as an alias so an older frontend build still works
+  const username = asText(body.username ?? body.name)
+  const email = asText(body.email).toLowerCase()
+  const password = typeof body.password === "string" ? body.password : ""
+
+  if (!username || !email || !password.trim()) {
     throw new ApiError(400, "Fill all the required details.")
+  }
+
+  if (!EMAIL_RE.test(email)) {
+    throw new ApiError(400, "Enter a valid email.")
   }
 
   if (password.length < 8) {
@@ -41,7 +54,16 @@ const registerUser = asyncHandler(async (req, res) => {
     throw new ApiError(409, "User already exists. Go to Login")
   }
 
-  const user = await User.create({ username, email, password })
+  let user
+  try {
+    user = await User.create({ username, email, password })
+  } catch (err) {
+    // two requests registering the same email at once: the unique index wins
+    if (err?.code === 11000) {
+      throw new ApiError(409, "User already exists. Go to Login")
+    }
+    throw err
+  }
 
   const createdUser = await User.findById(user._id)
   if (!createdUser) {
@@ -54,8 +76,9 @@ const registerUser = asyncHandler(async (req, res) => {
 })
 
 const loginUser = asyncHandler(async (req, res) => {
-  const email = req.body.email?.trim().toLowerCase()
-  const { password } = req.body
+  const body = req.body ?? {}
+  const email = asText(body.email).toLowerCase()
+  const password = typeof body.password === "string" ? body.password : ""
 
   if (!email || !password) {
     throw new ApiError(400, "Email and password are required.")

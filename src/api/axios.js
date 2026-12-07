@@ -1,8 +1,18 @@
 import axios from "axios";
 
-const API_URL = import.meta.env.VITE_API_URL;
-if (!API_URL) {
-  throw new Error("VITE_API_URL is not defined. Check your .env file.");
+// Local dev falls back to the backend's usual port. In a production build a
+// missing VITE_API_URL is a deploy mistake: warn loudly, but do NOT throw at
+// import time (that blanks the whole app, the login page included).
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.DEV ? "http://localhost:3000/api" : "/api")
+).replace(/\/+$/, "");
+
+if (!import.meta.env.VITE_API_URL && !import.meta.env.DEV) {
+  console.error(
+    "VITE_API_URL is not set for this build, so API calls go to /api on this site. " +
+      "Set it in your host's environment variables (e.g. Vercel) and redeploy."
+  );
 }
 
 // Main instance used by the whole app
@@ -26,6 +36,17 @@ export const setUnauthorizedHandler = (fn) => {
 const forceLogout = () => {
   localStorage.removeItem("accessToken");
   if (onUnauthorized) onUnauthorized();
+};
+
+// Used by the Log out menu item: tells the server to drop the refresh token,
+// then clears the local session either way so the user always ends up logged out.
+export const logout = async () => {
+  try {
+    await api.post("/auth/logout");
+  } catch {
+    /* server unreachable or token already expired: still log out locally */
+  }
+  forceLogout();
 };
 
 // 401 on these routes means "wrong credentials", not "session expired"

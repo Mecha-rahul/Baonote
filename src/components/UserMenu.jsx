@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { EllipsisVertical, Settings, LogOut } from 'lucide-react'
+import { logout } from '../api/axios.js'
 
 const MENU_ITEMS = [
   { id: 'settings', label: 'Settings', icon: Settings },
@@ -54,6 +55,10 @@ export default function UserMenu() {
               key={id}
               type="button"
               role="menuitem"
+              onClick={() => {
+                setOpen(false)
+                if (id === 'logout') logout()
+              }}
               className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-text-muted transition-colors hover:bg-surface-hover hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <Icon size={14} strokeWidth={1.75} aria-hidden="true" />
