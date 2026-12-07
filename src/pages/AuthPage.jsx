@@ -163,7 +163,8 @@ export default function AuthPage({ onAuthSuccess }) {
   return (
     // body is overflow-hidden app-wide, so this wrapper must scroll itself:
     // otherwise the button is unreachable on short screens / with the keyboard open
-    <div className="h-[100dvh] w-full overflow-y-auto bg-[#161618]">
+    // same colour as the card: the page and the card read as one surface
+    <div className="h-[100dvh] w-full overflow-y-auto bg-[#1c1c1e]">
       <div className="flex min-h-full w-full items-center justify-center p-3 sm:p-6">
 
         {/* MAIN CARD */}
