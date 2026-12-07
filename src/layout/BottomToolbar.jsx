@@ -27,7 +27,7 @@ export default function BottomToolbar() {
   }, [setActiveTool])
 
   return (
-    <div className="absolute bottom-16 left-1/2 z-30 w-[calc(100%-32px)] max-w-[520px] -translate-x-1/2 overflow-x-auto overscroll-contain sm:bottom-4 sm:w-auto sm:max-w-none">
+    <div className="absolute bottom-16 left-1/2 z-30 w-[calc(100%-32px)] max-w-[520px] -translate-x-1/2 overflow-x-auto overscroll-contain no-scrollbar sm:bottom-4 sm:w-auto sm:max-w-none">
       <div
         role="toolbar"
         aria-label="Board tools"

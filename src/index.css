@@ -45,6 +45,18 @@ body {
   min-width: 320px;
 }
 
+/* Hide the scrollbar but keep the element scrollable (swipe / trackpad / wheel).
+   Used on the floating toolbars so no scrollbar shows under them. */
+@layer utilities {
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* Space + drag panning cursor: open hand while Space is held,
    closed hand while the mouse button is pressed. */
 .canvas.space-pan,
