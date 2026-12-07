@@ -3,10 +3,15 @@ import axios from "axios";
 // Local dev falls back to the backend's usual port. In a production build a
 // missing VITE_API_URL is a deploy mistake: warn loudly, but do NOT throw at
 // import time (that blanks the whole app, the login page included).
-const API_URL = (
+const rawApiUrl = (
   import.meta.env.VITE_API_URL ||
   (import.meta.env.DEV ? "http://localhost:3000/api" : "/api")
 ).replace(/\/+$/, "");
+
+// Every backend route is mounted under /api (see backend/src/app.js). A very
+// common mistake is setting VITE_API_URL to just the host, which makes every
+// call hit Express's HTML 404 page, so add /api when it is missing.
+const API_URL = /\/api$/.test(rawApiUrl) ? rawApiUrl : `${rawApiUrl}/api`;
 
 if (!import.meta.env.VITE_API_URL && !import.meta.env.DEV) {
   console.error(
