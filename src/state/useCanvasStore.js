@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { persistOptions } from '../lib/persistence'
+import { DEFAULT_VIEWPORT, persistOptions } from '../lib/persistence'
 import { zoomAt } from '../lib/coords'
 import { DEFAULT_EDGE_STYLE, resolveEdgeStyle } from '../lib/edgeStyle'
 
@@ -54,9 +54,11 @@ const reorder = (cards, selectedIds, toFront) => {
 export const useCanvasStore = create(
   persist(
     (set) => ({
-  viewport: { zoom: 1, offsetX: 0, offsetY: 0 },
+  viewport: { ...DEFAULT_VIEWPORT },
   cards: [],
   edges: [], // arrows: { id, fromId, toId, style } (style: see lib/edgeStyle.js)
+  boards: {}, // projectId -> { cards, edges, viewport }: one board per project
+  projectId: null, // the project whose board is open right now
   selectedIds: [],
   selectedEdgeId: null, // one selected arrow (or null)
   connecting: null, // while dragging a new arrow: { fromId, x, y } (x, y = canvas coords)
@@ -68,6 +70,37 @@ export const useCanvasStore = create(
   past: [], // undo stack: older { cards, edges } snapshots
   future: [], // redo stack
   lastTextEditId: null, // so a whole typing session is ONE undo step
+
+  // ----- projects -----
+  // Saves the open board under its project and opens another project's
+  // board (a new project starts empty). History and selection reset.
+  switchTo: (nextId) =>
+    set((s) => {
+      if (!nextId || nextId === s.projectId) return s
+      const boards = s.projectId
+        ? {
+            ...s.boards,
+            [s.projectId]: { cards: s.cards, edges: s.edges, viewport: s.viewport },
+          }
+        : s.boards
+      const next = boards[nextId]
+      return {
+        boards,
+        projectId: nextId,
+        cards: next?.cards ?? [],
+        edges: next?.edges ?? [],
+        viewport: next?.viewport ?? { ...DEFAULT_VIEWPORT },
+        selectedIds: [],
+        selectedEdgeId: null,
+        connecting: null,
+        editingId: null,
+        clipboard: [],
+        pasteCount: 0,
+        past: [],
+        future: [],
+        lastTextEditId: null,
+      }
+    }),
 
   // ----- view -----
   setSpacePressed: (value) => set({ spacePressed: value }),

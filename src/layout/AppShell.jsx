@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import Canvas from '../components/Canvas/canvas.jsx'
 import TopBar from './TopBar.jsx'
 import Sidebar from './Sidebar.jsx'
@@ -6,6 +7,7 @@ import ZoomControl from '../components/ZoomControl.jsx'
 import ExportButton from '../components/ExportButton.jsx'
 import EdgeStylePanel from '../components/Canvas/EdgeStylePanel.jsx'
 import { useCanvasStore } from '../state/useCanvasStore'
+import useProjectsStore from '../state/useProjectsStore.js'
 
 /**
  * Full-viewport board view. The canvas fills the screen behind
@@ -15,6 +17,13 @@ import { useCanvasStore } from '../state/useCanvasStore'
 export default function AppShell() {
   const zoom = useCanvasStore((s) => s.viewport.zoom)
   const zoomAtPoint = useCanvasStore((s) => s.zoomAtPoint)
+  const activeProjectId = useProjectsStore((s) => s.activeProjectId)
+
+  // each project has its own board: opening a project saves the current
+  // board and loads that project's cards, edges and viewport
+  useEffect(() => {
+    if (activeProjectId) useCanvasStore.getState().switchTo(activeProjectId)
+  }, [activeProjectId])
 
   // buttons have no mouse position, so zoom around the screen center.
   // `next` can be a number or a function like (z) => z + 0.1

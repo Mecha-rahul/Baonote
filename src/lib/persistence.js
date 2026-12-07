@@ -3,7 +3,10 @@ import { clampZoom } from './coords'
 import { resolveEdgeStyle } from './edgeStyle'
 
 const STORAGE_KEY = 'baonote-board'
+const PROJECTS_KEY = 'baonote-projects'
 const SAVE_DELAY = 500 // ms of quiet before we write
+
+export const DEFAULT_VIEWPORT = { zoom: 1, offsetX: 0, offsetY: 0 }
 
 // A localStorage wrapper that waits until changes stop before writing,
 // and writes immediately if the tab is hidden or closed.
@@ -56,8 +59,8 @@ function createDebouncedStorage(delay) {
 
 const isNum = (n) => Number.isFinite(n) // false for NaN, null, undefined, strings
 
-// keeps only the parts of the saved data that have the right shape
-function sanitize(persisted) {
+// keeps only the parts of one saved board that have the right shape
+function cleanBoard(persisted) {
   const out = {}
 
   if (persisted && Array.isArray(persisted.cards)) {
@@ -102,17 +105,53 @@ function sanitize(persisted) {
   return out
 }
 
+// one board, always with cards/edges/viewport filled in
+export function sanitizeBoard(persisted) {
+  const clean = cleanBoard(persisted)
+  return {
+    cards: clean.cards ?? [],
+    edges: clean.edges ?? [],
+    viewport: clean.viewport ?? { ...DEFAULT_VIEWPORT },
+  }
+}
+
+// the project the user had open, read straight from the projects store
+function savedProjectId() {
+  try {
+    const raw = localStorage.getItem(PROJECTS_KEY)
+    const state = raw ? JSON.parse(raw)?.state : null
+    return typeof state?.activeProjectId === 'string' ? state.activeProjectId : null
+  } catch {
+    return null
+  }
+}
+
 // passed to Zustand's persist() in useCanvasStore.js
 export const persistOptions = {
   name: STORAGE_KEY,
-  version: 1, // bump this (and add a `migrate`) if the card shape ever changes
+  version: 2, // v2: one board per project, under `boards`
   storage: createJSONStorage(() => createDebouncedStorage(SAVE_DELAY)),
-  // save ONLY these things (not history, selection, clipboard, or editing state)
-  partialize: (state) => ({
-    cards: state.cards,
-    edges: state.edges,
-    viewport: state.viewport,
-  }),
+  // save ONLY the boards and which one is open (not history, selection, clipboard)
+  partialize: (state) => ({ boards: state.boards, projectId: state.projectId }),
+  // v1 kept a single board; hand it to whichever project was open
+  migrate: (persisted, version) => {
+    if (version >= 2) return persisted
+    const projectId = savedProjectId()
+    return { boards: projectId ? { [projectId]: cleanBoard(persisted) } : {}, projectId }
+  },
   // merge what we loaded into the store's defaults, after cleaning it
-  merge: (persisted, current) => ({ ...current, ...sanitize(persisted) }),
+  merge: (persisted, current) => {
+    const boards = {}
+    for (const [id, board] of Object.entries(persisted?.boards ?? {})) {
+      boards[id] = sanitizeBoard(board)
+    }
+    const projectId = typeof persisted?.projectId === 'string' ? persisted.projectId : null
+    const open = projectId ? boards[projectId] : null
+    return {
+      ...current,
+      boards,
+      projectId,
+      ...(open ? { cards: open.cards, edges: open.edges, viewport: open.viewport } : {}),
+    }
+  },
 }
