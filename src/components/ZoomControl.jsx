@@ -36,7 +36,7 @@ export default function ZoomControl({ zoom, onZoomChange }) {
         type="button"
         onClick={() => setPercent(100)}
         aria-label="Reset zoom to 100%"
-        className="min-w-[3.25rem] rounded-lg px-1 py-1 [@media(pointer:coarse)]:py-2 text-center font-mono text-xs text-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent hover:bg-surface-hover active:scale-95"
+        className="min-w-[3.25rem] rounded-lg px-1 py-1 [@media(pointer:coarse)]:py-2 text-center text-xs font-medium tabular-nums text-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent hover:bg-surface-hover active:scale-95"
       >
         {percent}%
       </button>
