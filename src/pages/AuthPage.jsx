@@ -34,7 +34,18 @@ const SLOW_NOTICE_MS = 6000;
 
 function getErrorMessage(err) {
   if (err.response) {
-    return err.response.data?.message || "Something went wrong. Please try again.";
+    const { status, data } = err.response;
+    // our backend always sends { message }; anything else came from somewhere else
+    // (a wrong address, a sleeping or crashed host), so show the status to make it diagnosable
+    console.error("Auth request failed:", status, err.config?.baseURL + err.config?.url, data);
+    if (typeof data?.message === "string" && data.message) return data.message;
+    if (status === 404) {
+      return "Server not found at the API address (404). Check VITE_API_URL points to your backend.";
+    }
+    if (status === 502 || status === 503 || status === 504) {
+      return `The server is not responding (${status}). It may be starting up, so try again in a minute.`;
+    }
+    return `Unexpected server response (${status}). Please try again.`;
   }
   if (err.request) {
     return "Can't reach the server. Check your internet connection and try again.";
