@@ -242,6 +242,21 @@ export const useCanvasStore = create(
       }
     }),
 
+  // removes every card and arrow from the open board (one undo step)
+  clearBoard: () =>
+    set((s) => {
+      if (s.cards.length === 0 && s.edges.length === 0) return s
+      return {
+        ...pushHistory(s),
+        cards: [],
+        edges: [],
+        selectedIds: [],
+        selectedEdgeId: null,
+        connecting: null,
+        editingId: null,
+      }
+    }),
+
   duplicateSelected: () =>
     set((s) => {
       const picked = s.cards.filter((c) => s.selectedIds.includes(c.id))
