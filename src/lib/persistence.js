@@ -1,4 +1,3 @@
-import { createJSONStorage } from 'zustand/middleware'
 import { clampZoom } from './coords'
 import { resolveEdgeStyle } from './edgeStyle'
 
@@ -8,8 +7,11 @@ const SAVE_DELAY = 500 // ms of quiet before we write
 
 export const DEFAULT_VIEWPORT = { zoom: 1, offsetX: 0, offsetY: 0 }
 
-// A localStorage wrapper that waits until changes stop before writing,
-// and writes immediately if the tab is hidden or closed.
+// A localStorage wrapper (in zustand's object form) that waits until changes stop
+// before writing, and writes immediately if the tab is hidden or closed.
+// It keeps the latest state as an object and only turns it into text when it
+// really writes, so dragging or panning does not re-serialize the whole board
+// (with its images) on every mouse move.
 function createDebouncedStorage(delay) {
   let timer = null
   let pending = null // { name, value } waiting to be written
@@ -19,7 +21,7 @@ function createDebouncedStorage(delay) {
     clearTimeout(timer)
     timer = null
     try {
-      localStorage.setItem(pending.name, pending.value)
+      localStorage.setItem(pending.name, JSON.stringify(pending.value))
     } catch (err) {
       // storage full or blocked (private mode): the app keeps working, it just won't save
       console.warn('Baonote: could not save the board', err)
@@ -37,7 +39,8 @@ function createDebouncedStorage(delay) {
   return {
     getItem: (name) => {
       try {
-        return localStorage.getItem(name)
+        const raw = localStorage.getItem(name)
+        return raw ? JSON.parse(raw) : null
       } catch {
         return null
       }
@@ -130,9 +133,20 @@ function savedProjectId() {
 export const persistOptions = {
   name: STORAGE_KEY,
   version: 2, // v2: one board per project, under `boards`
-  storage: createJSONStorage(() => createDebouncedStorage(SAVE_DELAY)),
-  // save ONLY the boards and which one is open (not history, selection, clipboard)
-  partialize: (state) => ({ boards: state.boards, projectId: state.projectId }),
+  storage: createDebouncedStorage(SAVE_DELAY),
+  // Save the boards and which one is open (not history, selection, clipboard).
+  // The board that is open lives in the top-level cards/edges/viewport, and is only
+  // copied into `boards` when you switch projects, so it must be added here or
+  // every edit since the last switch is lost on reload.
+  partialize: (state) => ({
+    boards: state.projectId
+      ? {
+          ...state.boards,
+          [state.projectId]: { cards: state.cards, edges: state.edges, viewport: state.viewport },
+        }
+      : state.boards,
+    projectId: state.projectId,
+  }),
   // v1 kept a single board; hand it to whichever project was open
   migrate: (persisted, version) => {
     if (version >= 2) return persisted
