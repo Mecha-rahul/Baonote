@@ -7,6 +7,8 @@ import NoteCard from './NoteCard'
 import TodoCard from './TodoCard'
 import CodeCard from './CodeCard'
 import LinkCard from './LinkCard'
+import ImageCard from './ImageCard'
+import DrawingCard from './DrawingCard'
 import ResizeHandles from './ResizeHandles'
 
 const DRAG_THRESHOLD = 3 // screen px of movement before a press counts as a drag
@@ -20,7 +22,12 @@ const BODIES = {
   todo: TodoCard,
   code: CodeCard,
   link: LinkCard,
+  image: ImageCard,
+  drawing: DrawingCard,
 }
+
+// these types are just the picture: no card background, shadow or border (until selected)
+const BARE_TYPES = ['image', 'drawing']
 
 // pointer position in canvas coordinates (needs the canvas container's screen position)
 const toCanvas = (e) => {
@@ -44,10 +51,14 @@ function CardShell({ card }) {
   )
   const setEditingId = useCanvasStore((s) => s.setEditingId)
   const lineMode = useUiStore((s) => s.activeTool === 'line')
+  const drawMode = useUiStore((s) => s.activeTool === 'draw')
+  const bare = BARE_TYPES.includes(card.type)
 
   const handlePointerDown = (e) => {
     // middle click or Space held: don't drag the card, let the canvas pan
     if (e.button !== 0 || useCanvasStore.getState().spacePressed) return
+    // Draw tool: pen strokes go over cards too, so let the canvas handle the press
+    if (useUiStore.getState().activeTool === 'draw') return
     e.stopPropagation() // so the canvas doesn't treat this as "click on empty space"
 
     const { selectedIds, toggleSelect, selectCard, startConnect } =
@@ -151,9 +162,16 @@ function CardShell({ card }) {
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
       onDoubleClick={() => setEditingId(card.id)}
-      className={`absolute rounded-lg border bg-white/5 text-sm shadow-lg backdrop-blur
-        ${selected ? 'border-fuchsia-500 ring-2 ring-fuchsia-500/40' : 'border-white/10'}
-        ${lineMode ? 'cursor-crosshair' : ''}`}
+      className={`absolute rounded-lg border text-sm
+        ${bare ? '' : 'bg-white/5 shadow-lg backdrop-blur'}
+        ${
+          selected
+            ? 'border-fuchsia-500 ring-2 ring-fuchsia-500/40'
+            : bare
+              ? 'border-transparent'
+              : 'border-white/10'
+        }
+        ${lineMode || drawMode ? 'cursor-crosshair' : ''}`}
       style={{ left: card.x, top: card.y, width: card.w, height: card.h, zIndex: card.z }}
     >
       {/* in Line mode the inside ignores the mouse, so presses always reach the card */}

@@ -3,14 +3,16 @@ import { useCanvasStore } from '../../state/useCanvasStore'
 import useUiStore from '../../state/useUiStore'
 import { screenToCanvas } from '../../lib/coords'
 import { rectFromPoints, rectsOverlap } from '../../lib/geometry'
-import { buildCard, isCardTool } from '../../lib/cardDefaults'
+import { buildCard, buildDrawingCard, isCardTool } from '../../lib/cardDefaults'
 import useCanvasShortcuts from '../../hooks/useCanvasShortcuts'
 import CardShell from './CardShell'
 import SelectionBox from './SelectionBox'
 import EdgesLayer from './EdgesLayer'
+import { strokePath } from '../../lib/strokePath'
 
 const DOT_GAP = 24 // px between dots at 100% zoom
 const MARQUEE_THRESHOLD = 3 // px of movement before a click becomes a drag-select
+const MIN_STROKE_STEP = 1.5 // screen px the pen must move before another point is recorded
 
 export default function Canvas() {
   const containerRef = useRef(null)
@@ -19,7 +21,9 @@ export default function Canvas() {
   const touchPointsRef = useRef(new Map()) // pointerId -> { x, y } for each finger on empty canvas
   const pinchRef = useRef(null) // { dist, midX, midY } while two fingers are down
   const lastCreatedRef = useRef(0) // time a card was last created (to ignore its double-click)
+  const strokeRef = useRef(null) // [{ x, y }, ...] in canvas units while a pen stroke is being drawn
   const [marqueeRect, setMarqueeRect] = useState(null) // the visible box, in screen pixels
+  const [liveStroke, setLiveStroke] = useState(null) // the stroke being drawn, shown until you lift the pen
 
   const viewport = useCanvasStore((s) => s.viewport)
   const cards = useCanvasStore((s) => s.cards)
@@ -111,6 +115,8 @@ export default function Canvas() {
       if (touchPointsRef.current.size >= 2) {
         panRef.current = null
         marqueeRef.current = null
+        strokeRef.current = null // a second finger means zoom, not drawing
+        setLiveStroke(null)
         setMarqueeRect(null)
         if (touchPointsRef.current.size === 2) pinchRef.current = pinchMetrics()
         return
@@ -127,6 +133,15 @@ export default function Canvas() {
     if (e.button !== 0) return
 
     const point = localPoint(e)
+
+    // Draw tool: start a pen stroke at this point
+    if (activeTool === 'draw') {
+      const p = screenToCanvas(point.x, point.y, store.viewport)
+      strokeRef.current = [p]
+      setLiveStroke([p])
+      e.currentTarget.setPointerCapture(e.pointerId)
+      return
+    }
 
     // a card tool (note, todo, code, link): place that card, then go back to Select.
     // a new link card opens its form straight away so you can paste the address.
@@ -177,6 +192,19 @@ export default function Canvas() {
       }
     }
 
+    // pen stroke: add a point (skip tiny movements so the line stays light)
+    if (strokeRef.current) {
+      const { viewport } = useCanvasStore.getState()
+      const local = localPoint(e)
+      const p = screenToCanvas(local.x, local.y, viewport)
+      const last = strokeRef.current[strokeRef.current.length - 1]
+      if (Math.hypot(p.x - last.x, p.y - last.y) * viewport.zoom >= MIN_STROKE_STEP) {
+        strokeRef.current = [...strokeRef.current, p]
+        setLiveStroke(strokeRef.current)
+      }
+      return
+    }
+
     if (panRef.current) {
       panBy(e.clientX - panRef.current.lastX, e.clientY - panRef.current.lastY)
       panRef.current = { lastX: e.clientX, lastY: e.clientY }
@@ -215,6 +243,21 @@ export default function Canvas() {
       }
     }
 
+    // pen lifted: turn the stroke into a drawing card (one undo step), keep drawing
+    if (strokeRef.current) {
+      const points = strokeRef.current
+      strokeRef.current = null
+      setLiveStroke(null)
+      releaseCapture(e)
+      if (e.type !== 'pointercancel') {
+        const { drawColor, drawSize } = useUiStore.getState()
+        const { addCard, clearSelection } = useCanvasStore.getState()
+        addCard(buildDrawingCard(points, drawColor, drawSize))
+        clearSelection() // don't leave the new drawing selected, so the next stroke starts clean
+      }
+      return
+    }
+
     if (!panRef.current && !marqueeRef.current) return
     panRef.current = null
     marqueeRef.current = null
@@ -225,6 +268,7 @@ export default function Canvas() {
   // double-click on empty canvas: new note, ready to type
   const handleDoubleClick = (e) => {
     if (e.target !== e.currentTarget) return // the double-click landed on a card
+    if (activeTool === 'draw') return // quick double strokes must not create notes
     if (Date.now() - lastCreatedRef.current < 500) return // a tool just made a card
     createCardAt('note', localPoint(e), true)
   }
@@ -260,9 +304,33 @@ export default function Canvas() {
         {cards.map((card) => (
           <CardShell key={card.id} card={card} />
         ))}
+        {liveStroke && <LiveStroke points={liveStroke} />}
       </div>
 
       {marqueeRect && <SelectionBox rect={marqueeRect} />}
     </div>
+  )
+}
+
+// the pen stroke while it is being drawn (points are in canvas units)
+function LiveStroke({ points }) {
+  const color = useUiStore((s) => s.drawColor)
+  const size = useUiStore((s) => s.drawSize)
+  return (
+    <svg
+      className="pointer-events-none absolute left-0 top-0 overflow-visible"
+      width="1"
+      height="1"
+      style={{ zIndex: 1_000_000 }}
+    >
+      <path
+        d={strokePath(points.map((p) => [p.x, p.y]))}
+        fill="none"
+        stroke={color}
+        strokeWidth={size}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   )
 }
