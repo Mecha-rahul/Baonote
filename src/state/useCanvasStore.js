@@ -84,12 +84,14 @@ export const useCanvasStore = create(
           }
         : s.boards
       const next = boards[nextId]
+      // no project was open yet (first run): keep what is already on the canvas
+      const adopt = !next && !s.projectId
       return {
         boards,
         projectId: nextId,
-        cards: next?.cards ?? [],
-        edges: next?.edges ?? [],
-        viewport: next?.viewport ?? { ...DEFAULT_VIEWPORT },
+        cards: next?.cards ?? (adopt ? s.cards : []),
+        edges: next?.edges ?? (adopt ? s.edges : []),
+        viewport: next?.viewport ?? (adopt ? s.viewport : { ...DEFAULT_VIEWPORT }),
         selectedIds: [],
         selectedEdgeId: null,
         connecting: null,
