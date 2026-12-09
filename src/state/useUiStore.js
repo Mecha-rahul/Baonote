@@ -17,6 +17,11 @@ const useUiStore = create((set) => ({
   theme: getInitialTheme(),
   sidebarOpen: typeof window !== 'undefined' ? window.innerWidth >= 1024 : true,
   activeTool: 'select',
+  drawColor: '#d946ef', // pen color for the Draw tool
+  drawSize: 3, // pen width in canvas units
+
+  setDrawColor: (drawColor) => set({ drawColor }),
+  setDrawSize: (drawSize) => set({ drawSize }),
 
   toggleTheme: () =>
     set((state) => {

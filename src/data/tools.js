@@ -5,15 +5,20 @@ import {
   ListTodo,
   Code,
   ArrowUpRight,
-  LayoutGrid,
   ImagePlus,
   Upload,
   Pencil,
   Trash2,
-  Search,
 } from 'lucide-react'
 
-/** Bottom toolbar tools (horizontal, in display order). `key` = shortcut. */
+/**
+ * Bottom toolbar tools (horizontal, in display order). `key` = shortcut.
+ *
+ * Two kinds of entries:
+ *  - tools (no `action`): clicking makes them the active tool
+ *  - actions (`action` set): clicking runs something once and the active tool
+ *    stays as it was. Handled in layout/BottomToolbar.jsx.
+ */
 export const TOOLS = [
   { id: 'select', label: 'Select', key: 'V', icon: MousePointer2 },
   { id: 'note', label: 'Note', key: 'N', icon: StickyNote },
@@ -21,14 +26,11 @@ export const TOOLS = [
   { id: 'todo', label: 'To-do', key: 'T', icon: ListTodo },
   { id: 'code', label: 'Code', key: 'C', icon: Code },
   { id: 'line', label: 'Line', key: 'A', icon: ArrowUpRight },
-  { id: 'board', label: 'Board', key: 'B', icon: LayoutGrid },
-  { id: 'add-image', label: 'Add image', key: 'I', icon: ImagePlus },
-  { id: 'upload', label: 'Upload', key: 'U', icon: Upload },
+  { id: 'add-image', label: 'Add image', key: 'I', icon: ImagePlus, action: 'add-image' },
+  { id: 'export', label: 'Export as PDF', key: 'U', icon: Upload, action: 'export' },
   { id: 'draw', label: 'Draw', key: 'D', icon: Pencil },
   { id: 'divider', divider: true },
-  { id: 'trash', label: 'Trash', key: 'X', icon: Trash2 },
-  { id: 'divider2', divider: true },
-  { id: 'search', label: 'Search', key: 'S', icon: Search },
+  { id: 'trash', label: 'Delete selected', key: 'X', icon: Trash2, action: 'delete' },
 ]
 
 export function isTextInputTarget(target) {
