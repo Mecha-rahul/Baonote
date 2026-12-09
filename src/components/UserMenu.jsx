@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { EllipsisVertical, Settings, LogOut } from 'lucide-react'
 import { logout } from '../api/axios.js'
+import useUiStore from '../state/useUiStore.js'
 
 const MENU_ITEMS = [
   { id: 'settings', label: 'Settings', icon: Settings },
@@ -9,12 +10,13 @@ const MENU_ITEMS = [
 
 /**
  * "More" menu button (three dots, not a hamburger) with a small
- * placeholder dropdown: Profile, Settings, Log out. Closes on outside
- * click and Escape. Items are placeholders only.
+ * dropdown: Settings (opens the Settings window) and Log out. Closes on
+ * outside click and Escape.
  */
 export default function UserMenu() {
   const [open, setOpen] = useState(false)
   const rootRef = useRef(null)
+  const setSettingsOpen = useUiStore((s) => s.setSettingsOpen)
 
   useEffect(() => {
     if (!open) return undefined
@@ -57,6 +59,7 @@ export default function UserMenu() {
               role="menuitem"
               onClick={() => {
                 setOpen(false)
+                if (id === 'settings') setSettingsOpen(true)
                 if (id === 'logout') logout()
               }}
               className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-text-muted transition-colors hover:bg-surface-hover hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"

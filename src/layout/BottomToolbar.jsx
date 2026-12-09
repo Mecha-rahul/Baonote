@@ -94,6 +94,7 @@ export default function BottomToolbar() {
     const onKeyDown = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
       if (isTextInputTarget(e.target)) return
+      if (useUiStore.getState().settingsOpen) return // keys belong to the Settings window
       const tool = TOOLS.find((t) => t.key && t.key.toLowerCase() === e.key.toLowerCase())
       if (tool) run(tool)
     }
