@@ -4,6 +4,7 @@ import TopBar from './TopBar.jsx'
 import Sidebar from './Sidebar.jsx'
 import BottomToolbar from './BottomToolbar.jsx'
 import ZoomControl from '../components/ZoomControl.jsx'
+import SettingsModal from '../components/SettingsModal.jsx'
 import ExportButton from '../components/ExportButton.jsx'
 import EdgeStylePanel from '../components/Canvas/EdgeStylePanel.jsx'
 import { useCanvasStore } from '../state/useCanvasStore'
@@ -49,6 +50,7 @@ export default function AppShell() {
       <div className="absolute bottom-3 right-3 z-20 sm:bottom-4 sm:right-4">
         <ExportButton />
       </div>
+      <SettingsModal />
     </div>
   )
 }

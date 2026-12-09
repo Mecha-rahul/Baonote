@@ -17,6 +17,7 @@ export default function useCanvasShortcuts() {
   useEffect(() => {
     const onKeyDown = (e) => {
       if (isTyping()) return
+      if (useUiStore.getState().settingsOpen) return // keys belong to the Settings window
 
       const s = useCanvasStore.getState()
       const mod = e.ctrlKey || e.metaKey

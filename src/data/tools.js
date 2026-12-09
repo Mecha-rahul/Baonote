@@ -6,7 +6,6 @@ import {
   Code,
   ArrowUpRight,
   ImagePlus,
-  Upload,
   Pencil,
   Trash2,
 } from 'lucide-react'
@@ -27,7 +26,6 @@ export const TOOLS = [
   { id: 'code', label: 'Code', key: 'C', icon: Code },
   { id: 'line', label: 'Line', key: 'A', icon: ArrowUpRight },
   { id: 'add-image', label: 'Add image', key: 'I', icon: ImagePlus, action: 'add-image' },
-  { id: 'export', label: 'Export as PDF', key: 'U', icon: Upload, action: 'export' },
   { id: 'draw', label: 'Draw', key: 'D', icon: Pencil },
   { id: 'divider', divider: true },
   { id: 'trash', label: 'Delete selected', key: 'X', icon: Trash2, action: 'delete' },

@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import useUiStore from '../state/useUiStore.js'
 import { useCanvasStore } from '../state/useCanvasStore.js'
-import useProjectsStore from '../state/useProjectsStore.js'
 import { TOOLS, isTextInputTarget } from '../data/tools.js'
 import { buildImageCard } from '../lib/cardDefaults.js'
 import { screenToCanvas } from '../lib/coords.js'
-import { exportBoardPdf } from '../lib/exportBoard.js'
 import { readImageFile } from '../lib/imageFile.js'
 import ToolButton from '../components/ToolButton.jsx'
 import Divider from '../components/Divider.jsx'
@@ -16,12 +14,12 @@ const PEN_SIZES = [2, 4, 8]
 /**
  * Floating, centered pill toolbar with the board tools laid out
  * horizontally: Select, Note, Link, To-do, Code, Line, Add image,
- * Export, Draw | Delete. Icon tools (not text tabs) with even spacing
+ * Draw | Delete. Icon tools (not text tabs) with even spacing
  * and dividers between groups.
  *
- * Most buttons are tools (they stay active until you pick another). Three are
- * one-shot actions: Add image (opens the file picker), Export (saves a PDF) and
- * Delete (removes what is selected). Keyboard shortcuts (V/N/L/T/C/A/I/U/D/X)
+ * Most buttons are tools (they stay active until you pick another). Two are
+ * one-shot actions: Add image (opens the file picker) and Delete (removes what
+ * is selected). Keyboard shortcuts (V/N/L/T/C/A/I/D/X)
  * work when no text input is focused.
  */
 export default function BottomToolbar() {
@@ -37,7 +35,6 @@ export default function BottomToolbar() {
 
   const fileInputRef = useRef(null)
   const flashTimerRef = useRef(null)
-  const [busy, setBusy] = useState(false) // true while a PDF export runs
   const [message, setMessage] = useState('') // short error shown above the toolbar
 
   // show a message for a few seconds
@@ -76,32 +73,12 @@ export default function BottomToolbar() {
     if (failed.length > 0) flash(failed[0])
   }
 
-  // ----- export -----
-  const projects = useProjectsStore((s) => s.projects)
-  const activeProjectId = useProjectsStore((s) => s.activeProjectId)
-
-  const runExport = useCallback(async () => {
-    if (busy) return
-    const project = projects.find((p) => p.id === activeProjectId)
-    setBusy(true)
-    try {
-      await exportBoardPdf(project?.label)
-    } catch (err) {
-      flash(err?.message || 'Could not export the board.')
-    } finally {
-      setBusy(false)
-    }
-  }, [busy, projects, activeProjectId, flash])
-
   // ----- one entry point for tools and actions (buttons and keyboard shortcuts) -----
   const run = useCallback(
     (tool) => {
       switch (tool.action) {
         case 'add-image':
           fileInputRef.current?.click()
-          return
-        case 'export':
-          runExport()
           return
         case 'delete':
           useCanvasStore.getState().deleteSelected()
@@ -110,13 +87,14 @@ export default function BottomToolbar() {
           setActiveTool(tool.id)
       }
     },
-    [runExport, setActiveTool],
+    [setActiveTool],
   )
 
   useEffect(() => {
     const onKeyDown = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
       if (isTextInputTarget(e.target)) return
+      if (useUiStore.getState().settingsOpen) return // keys belong to the Settings window
       const tool = TOOLS.find((t) => t.key && t.key.toLowerCase() === e.key.toLowerCase())
       if (tool) run(tool)
     }
@@ -205,10 +183,7 @@ export default function BottomToolbar() {
                 tool={tool}
                 // actions are never "on"; only real tools show as active
                 active={!tool.action && activeTool === tool.id}
-                disabled={
-                  (tool.action === 'delete' && !hasSelection) ||
-                  (tool.action === 'export' && busy)
-                }
+                disabled={tool.action === 'delete' && !hasSelection}
                 onClick={() => run(tool)}
               />
             ),
