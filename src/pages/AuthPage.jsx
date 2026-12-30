@@ -165,12 +165,11 @@ export default function AuthPage({ onAuthSuccess }) {
             <div className="relative">
               <div className="flex items-center gap-3">
                 <img src={logo} alt="Baonote" draggable={false} className="h-10 w-10 rounded-xl object-cover ring-1 ring-[#3a3a40]" />
-                <span className="text-[15px] font-medium tracking-[-0.01em] text-[#f2f2f5]">Baonote</span>
+                <span className="text-[15px] font-bold text-[#f2f2f5]">Baonote</span>
               </div>
 
               <div className="mt-12 md:mt-20">
-                <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#c46fcc]">Your workspace</p>
-                <h1 className="mt-4 max-w-[220px] text-[28px] font-semibold leading-[1.2] tracking-[-0.02em] text-[#f3f3f6]">
+                <h1 className="max-w-[220px] text-[28px] font-bold leading-[1.25] text-[#f3f3f6]">
                   Think it through, on a board.
                 </h1>
                 <p className="mt-4 max-w-[230px] text-[13px] leading-6 text-[#8f8f98]">
@@ -178,14 +177,12 @@ export default function AuthPage({ onAuthSuccess }) {
                 </p>
               </div>
             </div>
-
-            <p className="relative mt-10 hidden text-[12px] text-[#6f6f78] md:block">Simple. Private. Yours.</p>
           </div>
 
           {/* FORM */}
           <div className="flex items-center px-6 py-8 sm:px-10 md:px-12 md:py-10">
             <form onSubmit={onSubmit} noValidate className="mx-auto w-full max-w-[340px]">
-              <h2 className="text-[24px] font-semibold tracking-[-0.01em] text-[#f3f3f6]">{c.title}</h2>
+              <h2 className="text-[24px] font-bold text-[#f3f3f6]">{c.title}</h2>
               <p className="mt-1.5 text-[13px] text-[#8f8f98]">{c.sub}</p>
 
               {(isVerify || isReset) && form.email.trim() && (
@@ -226,7 +223,7 @@ export default function AuthPage({ onAuthSuccess }) {
                 {(isVerify || isReset) && (
                   <label className="block">
                     <span className="mb-1.5 block text-[12px] text-[#a6a6ae]">Code</span>
-                    <input type="text" name="otp" placeholder="6-digit code" aria-label="Verification code" autoComplete="one-time-code" inputMode="numeric" value={form.otp} onChange={onChange} className={`${inputCls} tracking-[0.22em] placeholder:tracking-normal`} />
+                    <input type="text" name="otp" placeholder="6-digit code" aria-label="Verification code" autoComplete="one-time-code" inputMode="numeric" value={form.otp} onChange={onChange} className={inputCls} />
                   </label>
                 )}
 
@@ -254,7 +251,7 @@ export default function AuthPage({ onAuthSuccess }) {
                 <p className="mt-3 text-[12px] text-[#8f8f98]">Server is waking up, this can take a moment…</p>
               )}
 
-              <button type="submit" disabled={loading} className="mt-5 inline-flex h-[42px] w-full items-center justify-center rounded-lg bg-[#c026d3] px-4 text-[14px] font-medium text-white transition-colors hover:bg-[#d946ef] disabled:cursor-not-allowed disabled:opacity-60">
+              <button type="submit" disabled={loading} className="mt-5 inline-flex h-[42px] w-full items-center justify-center rounded-lg bg-[#c026d3] px-4 text-[14px] font-bold text-white transition-colors hover:bg-[#d946ef] disabled:cursor-not-allowed disabled:opacity-60">
                 {loading ? "Please wait..." : c.button}
               </button>
 
@@ -297,8 +294,6 @@ export default function AuthPage({ onAuthSuccess }) {
             </form>
           </div>
         </div>
-
-        <p className="mt-4 text-center text-[11px] text-[#66666e]">Private to your account.</p>
       </div>
     </div>
   );
