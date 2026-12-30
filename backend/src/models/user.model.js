@@ -26,6 +26,25 @@ const userSchema = new Schema(
       type: String,
       select: false,
     },
+    emailVerified: {
+      type: Boolean,
+      default: false,
+    },
+    // SHA-256 hash of the active email OTP (verify or reset)
+    otpHash: {
+      type: String,
+      select: false,
+    },
+    otpExpires: {
+      type: Date,
+      select: false,
+    },
+    // "verify" (email verification) or "reset" (password reset)
+    otpPurpose: {
+      type: String,
+      enum: ["verify", "reset"],
+      select: false,
+    },
     preferences: {
       theme: { type: String,
       enum: ["light", "dark", "system"],

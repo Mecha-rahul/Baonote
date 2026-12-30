@@ -63,12 +63,23 @@ Baonote gives you a visual board where all of that lives together. It's built wi
 ```bash
 # Clone the repository
 git clone https://github.com/Mecha-rahul/Baonote.git
-cd baonote
+cd Baonote
 
-# Install dependencies
+# Install frontend dependencies
 npm install
 
-# Start the dev server
+# Install backend dependencies
+cd backend && npm install && cd ..
+
+# Configure environment
+cp .env.example .env
+cp backend/.env.example backend/.env
+# then fill in backend/.env (MONGODB_URI, JWT secrets, MAIL_USER/MAIL_PASS, CORS_ORIGIN)
+
+# Start the backend (terminal 1)
+cd backend && npm run dev
+
+# Start the frontend (terminal 2)
 npm run dev
 ```
 

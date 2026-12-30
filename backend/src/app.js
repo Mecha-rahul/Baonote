@@ -35,6 +35,11 @@ app.get("/", (req, res) => {
   res.status(200).json({ success: true, message: "Backend API is running" });
 });
 
+// Lightweight health/wake endpoint (useful for uptime pings / cron jobs on Render)
+app.get("/api/health", (req, res) => {
+  res.status(200).json({ success: true, message: "ok" });
+});
+
 app.use("/api/auth", userRouter);
 app.use("/api/boards" , boardRouter ) ;
 app.use("/api", itemRouter); 

@@ -54,8 +54,16 @@ export const logout = async () => {
   forceLogout();
 };
 
-// 401 on these routes means "wrong credentials", not "session expired"
-const PUBLIC_AUTH_ROUTES = ["/auth/login", "/auth/register", "/auth/refresh"];
+// 401 on these routes means "wrong credentials / bad code", not "session expired"
+const PUBLIC_AUTH_ROUTES = [
+  "/auth/login",
+  "/auth/register",
+  "/auth/refresh",
+  "/auth/verify-email",
+  "/auth/resend-otp",
+  "/auth/forgot-password",
+  "/auth/reset-password",
+];
 const isPublicAuthRoute = (url = "") =>
   PUBLIC_AUTH_ROUTES.some((route) => url.includes(route));
 
