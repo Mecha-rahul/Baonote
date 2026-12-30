@@ -22,9 +22,36 @@ import {
   verifyPassword,
 } from "./crypto.js";
 import { sendOtpEmail } from "./mail.js";
+import {
+  checkOtpAttempts,
+  clearOtpAttempts,
+  limitMailIp,
+  recordOtpFailure,
+} from "./limits.js";
 
 const OTP_TTL_MS = 10 * 60 * 1000;
+const REISSUE_COOLDOWN_MS = 60 * 1000;
 const COOKIE_PATH_REFRESH = "/api/auth";
+
+// Best-effort IP burst protection; D1 stores the per-email OTP + expiry.
+const guardMail = (request) => {
+  const { allowed, retryAfter } = limitMailIp(request);
+  if (!allowed) {
+    throw new ApiError(429, `Too many email requests. Try again in ${retryAfter} seconds.`);
+  }
+};
+
+// Best-effort brute-force protection for OTP verification on this isolate.
+const guardOtpAttempts = (email, purpose) => {
+  const { allowed, retryAfter } = checkOtpAttempts(email, purpose);
+  if (!allowed) {
+    throw new ApiError(429, `Too many incorrect code attempts. Try again in ${retryAfter} seconds.`);
+  }
+};
+
+const recentlySent = (user, purpose) =>
+  user?.otp_purpose === purpose &&
+  Number(user.otp_expires) > Date.now() + OTP_TTL_MS - REISSUE_COOLDOWN_MS;
 
 const sameSite = (env) =>
   String(env.COOKIE_SAMESITE || "None").trim() === "Lax" ? "Lax" : "None";
@@ -86,9 +113,13 @@ export const handleAuth = async (request, env, path) => {
     if (!EMAIL_RE.test(email)) throw new ApiError(400, "Enter a valid email.");
     if (password.length < 8) throw new ApiError(400, "Password must be at least 8 characters.");
 
+    guardMail(request);
     const existing = await env.DB.prepare("SELECT * FROM users WHERE email = ?").bind(email).first();
     if (existing && existing.email_verified === 1) {
       throw new ApiError(409, "User already exists. Go to Login");
+    }
+    if (recentlySent(existing, "verify")) {
+      throw new ApiError(429, "Please wait a minute before requesting another code.");
     }
 
     const otp = generateOtp();
@@ -115,6 +146,7 @@ export const handleAuth = async (request, env, path) => {
     try {
       await sendOtpEmail(env, { to: email, username, otp, purpose: "verify" });
     } catch (err) {
+      console.error("Registration OTP email failed:", err?.message || "unknown error");
       if (!existing) {
         await env.DB.prepare("DELETE FROM users WHERE id = ? AND email_verified = 0").bind(id).run();
       }
@@ -131,6 +163,7 @@ export const handleAuth = async (request, env, path) => {
     const otp = text(body.otp);
     if (!email || !otp) throw new ApiError(400, "Email and code are required.");
 
+    guardOtpAttempts(email, "verify");
     const user = await env.DB.prepare("SELECT * FROM users WHERE email = ?").bind(email).first();
     if (!user) throw new ApiError(400, "Invalid or expired code.");
     if (user.email_verified === 1) {
@@ -142,6 +175,7 @@ export const handleAuth = async (request, env, path) => {
       user.otp_expires < Date.now() ||
       user.otp_hash !== (await sha256(otp))
     ) {
+      recordOtpFailure(email, "verify");
       throw new ApiError(400, "Invalid or expired code.");
     }
 
@@ -149,6 +183,7 @@ export const handleAuth = async (request, env, path) => {
       `UPDATE users SET email_verified = 1, otp_hash = NULL, otp_expires = NULL,
        otp_purpose = NULL, updated_at = ? WHERE id = ?`
     ).bind(now, user.id).run();
+    clearOtpAttempts(email, "verify");
 
     const updated = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(user.id).first();
     return issueSession(env, updated);
@@ -160,9 +195,10 @@ export const handleAuth = async (request, env, path) => {
     const email = text(body.email).toLowerCase();
     if (!email) throw new ApiError(400, "Email is required.");
 
+    guardMail(request);
     const generic = "If that account needs verification, a new code was sent.";
     const user = await env.DB.prepare("SELECT * FROM users WHERE email = ?").bind(email).first();
-    if (!user || user.email_verified === 1) return ok({}, generic);
+    if (!user || user.email_verified === 1 || recentlySent(user, "verify")) return ok({}, generic);
 
     const otp = generateOtp();
     await env.DB.prepare(
@@ -172,6 +208,7 @@ export const handleAuth = async (request, env, path) => {
     try {
       await sendOtpEmail(env, { to: email, username: user.username, otp, purpose: "verify" });
     } catch (err) {
+      console.error("Resend OTP email failed:", err?.message || "unknown error");
       throw mailError(err);
     }
     return ok({}, generic);
@@ -200,9 +237,10 @@ export const handleAuth = async (request, env, path) => {
     const email = text(body.email).toLowerCase();
     if (!email) throw new ApiError(400, "Email is required.");
 
+    guardMail(request);
     const generic = "If an account exists for this email, a reset code was sent.";
     const user = await env.DB.prepare("SELECT * FROM users WHERE email = ?").bind(email).first();
-    if (!user) return ok({}, generic);
+    if (!user || recentlySent(user, "reset")) return ok({}, generic);
 
     const otp = generateOtp();
     await env.DB.prepare(
@@ -212,6 +250,7 @@ export const handleAuth = async (request, env, path) => {
     try {
       await sendOtpEmail(env, { to: email, username: user.username, otp, purpose: "reset" });
     } catch (err) {
+      console.error("Password reset OTP email failed:", err?.message || "unknown error");
       throw mailError(err);
     }
     return ok({}, generic);
@@ -226,6 +265,7 @@ export const handleAuth = async (request, env, path) => {
     if (!email || !otp || !newPassword) throw new ApiError(400, "Email, code and new password are required.");
     if (newPassword.length < 8) throw new ApiError(400, "Password must be at least 8 characters.");
 
+    guardOtpAttempts(email, "reset");
     const user = await env.DB.prepare("SELECT * FROM users WHERE email = ?").bind(email).first();
     if (
       !user ||
@@ -234,6 +274,7 @@ export const handleAuth = async (request, env, path) => {
       user.otp_expires < Date.now() ||
       user.otp_hash !== (await sha256(otp))
     ) {
+      recordOtpFailure(email, "reset");
       throw new ApiError(400, "Invalid or expired code.");
     }
 
@@ -241,6 +282,7 @@ export const handleAuth = async (request, env, path) => {
       `UPDATE users SET password_hash = ?, email_verified = 1, otp_hash = NULL,
        otp_expires = NULL, otp_purpose = NULL, refresh_token_hash = NULL, updated_at = ? WHERE id = ?`
     ).bind(await hashPassword(newPassword), now, user.id).run();
+    clearOtpAttempts(email, "reset");
 
     return ok({}, "Password reset successfully. Please log in.");
   }

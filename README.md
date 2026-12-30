@@ -109,11 +109,29 @@ npm run cf:db
 
 | Secret | What to put |
 |---|---|
-| `CORS_ORIGIN` | Your Pages URL, exact, no trailing slash: `https://baonote.pages.dev` |
+| `CORS_ORIGIN` | Your Pages URL, exact, no trailing slash: `https://baonote-6eu.pages.dev` |
 | `JWT_SECRET` | Any long random string |
 | `JWT_REFRESH_SECRET` | A different long random string |
-| `RESEND_API_KEY` | **Easiest email option:** free API key from resend.com (100 emails/day). Also optional `RESEND_FROM`. |
-| *or Gmail API* | `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `GMAIL_FROM` — sends OTP from your Gmail via OAuth (no app password needed). |
+| `GMAIL_CLIENT_ID` | Google OAuth 2.0 Client ID (see below) |
+| `GMAIL_CLIENT_SECRET` | Google OAuth 2.0 Client Secret |
+| `GMAIL_REFRESH_TOKEN` | Refresh token for your Gmail account |
+| `GMAIL_FROM` | Your Gmail address, e.g. `you@gmail.com` |
+
+**Gmail OAuth setup (free, sends OTPs to any email address, no domain needed):**
+Cloudflare Workers cannot open raw SMTP sockets (`smtp.gmail.com:465/587`), so the Worker uses Gmail's HTTPS REST API with an OAuth2 refresh token — no Gmail password or App Password required.
+
+1. Go to [Google Cloud Console](https://console.cloud.google.com/) → create/select a project → **APIs & Services → Library → enable Gmail API**.
+2. **OAuth consent screen**: User Type **External**, fill the required fields, add your own Gmail under **Test users** (during testing), then publish the app (or keep in Testing; sending from your own Gmail via OAuth works in Testing as long as the *sending* account is a test user — recipients can be any address).
+3. **Credentials → Create credentials → OAuth client ID → Web application**; add `http://localhost` as an Authorized redirect URI if you use the manual flow below (any valid URI works since we exchange the code with a script, not a browser redirect).
+4. Generate a refresh token with the `https://www.googleapis.com/auth/gmail.send` scope (e.g. via OAuth Playground or a small local Node script using `https://oauth2.googleapis.com/token`). Copy the `client_id`, `client_secret`, and `refresh_token`.
+5. Set the four secrets:
+   ```bash
+   npx wrangler secret put GMAIL_CLIENT_ID
+   npx wrangler secret put GMAIL_CLIENT_SECRET
+   npx wrangler secret put GMAIL_REFRESH_TOKEN
+   npx wrangler secret put GMAIL_FROM
+   ```
+   For `GMAIL_FROM`, use your Gmail address (`you@gmail.com`).
 
 Optional:
 - `JWT_EXPIRES_IN=15m`, `JWT_REFRESH_EXPIRES_IN=7d`
