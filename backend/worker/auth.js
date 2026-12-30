@@ -76,7 +76,7 @@ export const handleAuth = async (request, env, path) => {
     new ApiError(500, err?.message || "Could not send the email. Please try again.");
 
   // POST /api/auth/register
-  if (path === "/auth/register" && request.method === "POST") {
+  if (path === "/register" && request.method === "POST") {
     const body = await readBody(request);
     const username = text(body.username ?? body.name);
     const email = text(body.email).toLowerCase();
@@ -125,7 +125,7 @@ export const handleAuth = async (request, env, path) => {
   }
 
   // POST /api/auth/verify-email
-  if (path === "/auth/verify-email" && request.method === "POST") {
+  if (path === "/verify-email" && request.method === "POST") {
     const body = await readBody(request);
     const email = text(body.email).toLowerCase();
     const otp = text(body.otp);
@@ -155,7 +155,7 @@ export const handleAuth = async (request, env, path) => {
   }
 
   // POST /api/auth/resend-otp
-  if (path === "/auth/resend-otp" && request.method === "POST") {
+  if (path === "/resend-otp" && request.method === "POST") {
     const body = await readBody(request);
     const email = text(body.email).toLowerCase();
     if (!email) throw new ApiError(400, "Email is required.");
@@ -178,7 +178,7 @@ export const handleAuth = async (request, env, path) => {
   }
 
   // POST /api/auth/login
-  if (path === "/auth/login" && request.method === "POST") {
+  if (path === "/login" && request.method === "POST") {
     const body = await readBody(request);
     const email = text(body.email).toLowerCase();
     const password = typeof body.password === "string" ? body.password : "";
@@ -195,7 +195,7 @@ export const handleAuth = async (request, env, path) => {
   }
 
   // POST /api/auth/forgot-password
-  if (path === "/auth/forgot-password" && request.method === "POST") {
+  if (path === "/forgot-password" && request.method === "POST") {
     const body = await readBody(request);
     const email = text(body.email).toLowerCase();
     if (!email) throw new ApiError(400, "Email is required.");
@@ -218,7 +218,7 @@ export const handleAuth = async (request, env, path) => {
   }
 
   // POST /api/auth/reset-password
-  if (path === "/auth/reset-password" && request.method === "POST") {
+  if (path === "/reset-password" && request.method === "POST") {
     const body = await readBody(request);
     const email = text(body.email).toLowerCase();
     const otp = text(body.otp);
@@ -246,7 +246,7 @@ export const handleAuth = async (request, env, path) => {
   }
 
   // POST /api/auth/refresh
-  if (path === "/auth/refresh" && request.method === "POST") {
+  if (path === "/refresh" && request.method === "POST") {
     const token = getCookies(request).refreshToken;
     if (!token) throw new ApiError(401, "No refresh token");
     const payload = await verifyJwt(token, env.JWT_REFRESH_SECRET);
@@ -266,7 +266,7 @@ export const handleAuth = async (request, env, path) => {
   }
 
   // POST /api/auth/logout
-  if (path === "/auth/logout" && request.method === "POST") {
+  if (path === "/logout" && request.method === "POST") {
     const user = await requireAuth(request, env);
     await env.DB.prepare("UPDATE users SET refresh_token_hash = NULL, updated_at = ? WHERE id = ?")
       .bind(now, user.id)
@@ -281,7 +281,7 @@ export const handleAuth = async (request, env, path) => {
   }
 
   // GET /api/auth/me
-  if (path === "/auth/me" && request.method === "GET") {
+  if (path === "/me" && request.method === "GET") {
     const user = await requireAuth(request, env);
     return ok(safeUser(user), "Current user fetched");
   }

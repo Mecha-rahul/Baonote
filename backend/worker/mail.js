@@ -32,7 +32,10 @@ const sendViaResend = async (env, { to, subject, text }) => {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      from: `Baonote <${env.RESEND_FROM || "onboarding@resend.dev"}>`,
+      // Accept either "you@domain.com" or "Baonote <you@domain.com>"
+      from: /<.+>/.test(String(env.RESEND_FROM || ""))
+        ? String(env.RESEND_FROM).trim()
+        : `Baonote <${String(env.RESEND_FROM || "onboarding@resend.dev").trim()}>`,
       to: [to],
       subject,
       text,
