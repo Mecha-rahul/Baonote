@@ -85,6 +85,54 @@ npm run dev
 
 Then open the URL shown in your terminal (usually `http://localhost:5173`).
 
+### Deploy to Cloudflare (free, always on)
+
+Cloudflare **Pages** hosts the frontend and a **Worker + D1** runs the API with
+no sleeping server and no Render/Vercel needed.
+
+**1. Database (one-time)**
+
+```bash
+cd backend
+npm install
+npx wrangler login
+npx wrangler d1 create baonote-db
+```
+
+Copy the `database_id` into `backend/wrangler.toml`, then create the tables:
+
+```bash
+npm run cf:db
+```
+
+**2. Worker secrets** (in `backend/`: `npx wrangler secret put <NAME>`, or set them in Cloudflare Dashboard → Workers → baonote-api → Settings → Variables)
+
+| Secret | What to put |
+|---|---|
+| `CORS_ORIGIN` | Your Pages URL, exact, no trailing slash: `https://baonote.pages.dev` |
+| `JWT_SECRET` | Any long random string |
+| `JWT_REFRESH_SECRET` | A different long random string |
+| `RESEND_API_KEY` | **Easiest email option:** free API key from resend.com (100 emails/day). Also optional `RESEND_FROM`. |
+| *or Gmail API* | `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `GMAIL_FROM` — sends OTP from your Gmail via OAuth (no app password needed). |
+
+Optional:
+- `JWT_EXPIRES_IN=15m`, `JWT_REFRESH_EXPIRES_IN=7d`
+- `COOKIE_SAMESITE=Lax` if your API and frontend share the same domain (e.g. `api.yourdomain.com` + `yourdomain.com`). Keep the default `None` when using `*.workers.dev` + `*.pages.dev`.
+
+For the most reliable login cookies, put both on one domain: deploy Pages to `baonote.yourdomain.com` and add a Worker route `baonote.yourdomain.com/api/*` to `baonote-api` (then `VITE_API_URL=https://baonote.yourdomain.com/api` and `COOKIE_SAMESITE=Lax`).
+
+```bash
+npm run cf:deploy
+```
+
+**3. Frontend (Cloudflare Pages)**
+
+- Build command: `npm run build`, output directory: `dist`, root: repository root.
+- Environment variable: `VITE_API_URL=https://baonote-api.<your-subdomain>.workers.dev/api` (or your custom API domain), then deploy/redeploy.
+- Pages env vars are baked at build time, so redeploy after changing them.
+
+**Note:** D1 is a fresh SQLite database, so accounts created on the old MongoDB backend don't carry over.
+
 ### Available Scripts
 
 | Command | What it does |

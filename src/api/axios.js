@@ -5,7 +5,7 @@ import axios from "axios";
 // import time (that blanks the whole app, the login page included).
 const rawApiUrl = (
   import.meta.env.VITE_API_URL ||
-  (import.meta.env.DEV ? "http://localhost:3000/api" : "/api")
+  (import.meta.env.DEV ? "http://localhost:8787/api" : "/api")
 ).replace(/\/+$/, "");
 
 // Every backend route is mounted under /api (see backend/src/app.js). A very

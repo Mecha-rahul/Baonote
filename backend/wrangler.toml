@@ -1,0 +1,12 @@
+name = "baonote-api"
+main = "worker/index.js"
+compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "baonote-db"
+# Paste the database_id from: npx wrangler d1 create baonote-db
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[triggers]
+crons = ["*/15 * * * *"]

@@ -4,15 +4,19 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-  "dev": "nodemon -r dotenv/config src/server.js",
-  "start": "node src/server.js"
+    "dev": "nodemon -r dotenv/config src/server.js",
+    "start": "node src/server.js",
+    "cf:dev": "wrangler dev",
+    "cf:deploy": "wrangler deploy",
+    "cf:db": "wrangler d1 execute baonote-db --file=migrations/0001_init.sql --remote"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "devDependencies": {
-    "nodemon": "^3.1.14"
+    "nodemon": "^3.1.14",
+    "wrangler": "^4.0.0"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
